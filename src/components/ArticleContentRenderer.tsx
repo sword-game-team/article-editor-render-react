@@ -9,6 +9,7 @@ import type {
   CustomSlot,
   RenderIssue,
   ResolveArticleButtonLink,
+  ResolveCustomLink,
 } from '../types.js'
 import { DEFAULT_IMAGE_BASE_URL } from '../core/url.js'
 
@@ -21,6 +22,7 @@ export interface ArticleContentRendererProps {
   customSlots?: readonly CustomSlot[]
   imageBaseUrl?: string
   resolveArticleButtonLink?: ResolveArticleButtonLink
+  resolveCustomLink?: ResolveCustomLink
   onArticleButtonClick?: (payload: ArticleButtonClickPayload) => void
   onRenderError?: (issue: RenderIssue) => void
 }
@@ -40,6 +42,7 @@ export function ArticleContentRenderer({
   customSlots = EMPTY_CUSTOM_SLOTS,
   imageBaseUrl = DEFAULT_IMAGE_BASE_URL,
   resolveArticleButtonLink,
+  resolveCustomLink,
   onArticleButtonClick,
   onRenderError,
 }: ArticleContentRendererProps): ReactElement | null {
@@ -51,12 +54,14 @@ export function ArticleContentRenderer({
     document,
     protocolVersion,
     resolveArticleButtonLink,
+    resolveCustomLink,
     imageBaseUrl,
   })
   if (
     runtimeIssueContext.current.document !== document ||
     runtimeIssueContext.current.protocolVersion !== protocolVersion ||
     runtimeIssueContext.current.resolveArticleButtonLink !== resolveArticleButtonLink ||
+    runtimeIssueContext.current.resolveCustomLink !== resolveCustomLink ||
     runtimeIssueContext.current.imageBaseUrl !== imageBaseUrl
   ) {
     reportedRuntimeIssues.current.clear()
@@ -64,6 +69,7 @@ export function ArticleContentRenderer({
       document,
       protocolVersion,
       resolveArticleButtonLink,
+      resolveCustomLink,
       imageBaseUrl,
     }
   }
@@ -74,6 +80,7 @@ export function ArticleContentRenderer({
         customSlots,
         imageBaseUrl,
         resolveArticleButtonLink,
+        resolveCustomLink,
         emitArticleButtonClick: (payload) => onArticleButtonClick?.(payload),
         reportIssue: (issue) => runtimeIssues.push(issue),
       })
