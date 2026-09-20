@@ -1,4 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useResourceQuestions } from './useResourceQuestions'
+import ResourceQuestionControls from './ResourceQuestionControls'
+import JsonDocumentInput from './JsonDocumentInput'
 import {
   ArticleContentRenderer,
   type ArticleButtonAttrs,
@@ -69,6 +72,7 @@ const customSlots: CustomSlot[] = [
 ]
 
 export default function App() {
+  const resource = useResourceQuestions(article)
   const [strict, setStrict] = useState(false)
   const [allowNavigation, setAllowNavigation] = useState(false)
   const [openInNewTab, setOpenInNewTab] = useState(false)
@@ -81,7 +85,7 @@ export default function App() {
   const [lastClick, setLastClick] = useState<ArticleButtonClickPayload | null>(null)
   const [renderIssues, setRenderIssues] = useState<RenderIssue[]>([])
 
-  const formattedDocument = useMemo(() => JSON.stringify(article, null, 2), [])
+  const formattedDocument = useMemo(() => JSON.stringify(resource.document, null, 2), [resource.document])
   const resolverHasChanges = resolverCode !== appliedResolverCode
 
   const applyResolverCode = useCallback((): void => {
@@ -150,6 +154,7 @@ export default function App() {
       <header className="demo-hero">
         <p className="demo-eyebrow">React component playground</p>
         <h1>Article Content Renderer</h1>
+        <a href="/?demo=resource-question">打开资源问题与解锁 Demo</a>
         <p>修改左侧控制项，直接观察协议内容、样式和使用者完整拼接的 articleButton 链接。</p>
       </header>
 
@@ -165,6 +170,8 @@ export default function App() {
             </button>
           </div>
 
+          <JsonDocumentInput document={resource.document} defaultDocument={article} onApply={resource.applyDocument} />
+          <ResourceQuestionControls controller={resource} />
           <section className="demo-resolver-editor">
             <div className="demo-resolver-editor__header">
               <div>
@@ -308,7 +315,7 @@ export default function App() {
 
           <article className="demo-render-surface">
             <ArticleContentRenderer
-              document={article}
+              {...resource.rendererProps}
               strict={strict}
               customSlots={customSlots}
               resolveArticleButtonLink={resolveArticleButtonLink}

@@ -12,6 +12,8 @@ export {
   validateArticleDocument,
 } from './protocols/registry.js'
 export { ARTICLE_CONTENT_PROTOCOL_V1 } from './protocols/v1/metadata.js'
+
+export { getVisibleContent } from './core/resource-question.js'
 export type {
   ArticleButtonAttrs,
   ArticleButtonActionAttrs,
@@ -25,6 +27,7 @@ export type {
   ArticleButtonStyle,
   ArticleContentNode,
   ArticleDocument,
+  ArticleRendererRuntime,
   ArticleMark,
   BlockNode,
   BlockquoteNode,
@@ -39,8 +42,10 @@ export type {
   CustomLinkMarkAttrs,
   CustomSlot,
   HeadingNode,
+  HighlightMark,
   HorizontalRuleNode,
   ImageAlign,
+  ImageLayout,
   ImageNode,
   ItalicMark,
   HrefLinkMark,
@@ -55,12 +60,21 @@ export type {
   RenderIssueCode,
   ResolveArticleButtonLink,
   ResolveCustomLink,
+  ResourceQuestionAttrs,
+  ResourceQuestionImage,
+  ResourceQuestionNode,
+  ResourceQuestionOption,
+  ResourceQuestionSelectEvent,
+  ResourceQuestionNavigationRequest,
+  OnAnchorNavigate,
   StrikeMark,
   TableCellNode,
   TableNode,
   TableRowNode,
   TextAlign,
   TextNode,
+  TextStyleMark,
+  TopLevelNode,
   UnderlineMark,
   ValidationResult,
 } from './types.js'

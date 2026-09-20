@@ -16,6 +16,10 @@ React 组件通过协议适配器隔离不同版本。业务项目只依赖 `Art
 
 ## 兼容性更新
 
+当前仍为协议 v1，已同步 Vue 2 的 v1 + Extensions，包含 `resourceQuestion`、可选问题图片、`anchorId`、文字颜色、高亮、字号和双列图片。JSON Schema 与语义校验共同执行，Ajv 为运行时依赖。受控解锁及导航回调使用 React Props，详细用法见 [资源问题接入](resource-question-react.md)。
+
+锚点注册使用 React callback ref，仅在提交阶段激活新的导航 session。更新及卸载取消过期请求，适配 StrictMode 与并发渲染，SSR 保留相同显示边界。构建声明通过 `rootDir: src` 保持 `dist/types/index.d.ts` 路径。
+
 如果协议 v1 只增加向后兼容的可选属性或可选节点：
 
 1. 更新协议 JSON 和 `ARTICLE_CONTENT_PROTOCOL_V1` 元数据。

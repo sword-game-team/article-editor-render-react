@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import type { NavigationSession } from '../core/resource-question.js'
 import type {
   ArticleButtonClickPayload,
   CustomSlot,
@@ -11,6 +12,8 @@ import type {
 export interface RenderContext {
   customSlots: readonly CustomSlot[]
   imageBaseUrl: string
+  resourceQuestionFooterText: string
+  navigation: NavigationSession
   resolveArticleButtonLink?: ResolveArticleButtonLink
   resolveCustomLink?: ResolveCustomLink
   emitArticleButtonClick: (payload: ArticleButtonClickPayload) => void

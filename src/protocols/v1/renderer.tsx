@@ -1,6 +1,7 @@
 import {
   createElement,
   Fragment,
+  Children,
   type MouseEvent as ReactMouseEvent,
   type ReactElement,
   type ReactNode,
@@ -18,6 +19,7 @@ import type {
   TextAlign,
 } from '../../types.js'
 import { replaceImageBaseUrl, sanitizeUrl, secureRel } from '../../core/url.js'
+import { sanitizeResourceQuestionImageUrl } from '../../core/resource-question-image.js'
 import type { RenderContext } from '../types.js'
 
 type UnknownRecord = Record<string, unknown>
@@ -99,6 +101,19 @@ function renderText(value: unknown, path: string, context: RenderContext): React
       case 'code':
         rendered = createElement('code', { className: 'acp-mark acp-mark--code' }, rendered)
         break
+      case 'textStyle':
+      case 'highlight': {
+        const color = recordValue(mark.attrs).color
+        if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) {
+          const highlight = mark.type === 'highlight'
+          rendered = createElement(highlight ? 'mark' : 'span', {
+            key: markPath,
+            className: `acp-mark acp-mark--${highlight ? 'highlight' : 'text-style'}`,
+            style: highlight ? { backgroundColor: color } : { color },
+          }, rendered)
+        }
+        break
+      }
       case 'link': {
         const attrs = recordValue(mark.attrs)
         const target: LinkTarget = validTarget(attrs.target) ? attrs.target : '_blank'
@@ -409,7 +424,11 @@ function renderBlock(value: unknown, path: string, context: RenderContext): Reac
           key: path,
           className: 'acp-paragraph',
           'data-node-type': 'paragraph',
-          style: textAlign ? { textAlign } : undefined,
+          ...anchorProps(attrs, context),
+          style: {
+            textAlign,
+            fontSize: Number.isInteger(attrs.fontSize) && Number(attrs.fontSize) >= 8 && Number(attrs.fontSize) <= 96 ? Number(attrs.fontSize) : undefined,
+          },
         },
         renderInlineContent(value.content, childPath(path, 'content'), context),
       )
@@ -426,6 +445,7 @@ function renderBlock(value: unknown, path: string, context: RenderContext): Reac
           key: path,
           className: `acp-heading acp-heading--${level}`,
           'data-node-type': 'heading',
+          ...anchorProps(attrs, context),
           style: textAlign ? { textAlign } : undefined,
         },
         renderInlineContent(value.content, childPath(path, 'content'), context),
@@ -514,6 +534,7 @@ function renderBlock(value: unknown, path: string, context: RenderContext): Reac
           className: `acp-image acp-image--${imageAlign}`,
           'data-node-type': 'image',
           'data-image-align': imageAlign,
+          'data-image-layout': attrs.imageLayout === 'two-column' ? 'two-column' : undefined,
         },
         createElement('img', {
           className: 'acp-image__element',
@@ -541,10 +562,72 @@ function renderBlock(value: unknown, path: string, context: RenderContext): Reac
   }
 }
 
+function anchorProps(attrs: UnknownRecord, context: RenderContext) {
+  if (typeof attrs.anchorId !== 'string' || !/\S/.test(attrs.anchorId)) return {}
+  return { 'data-anchor-id': attrs.anchorId, tabIndex: -1, ref: context.navigation.anchorRef(attrs.anchorId) }
+}
+
+function renderResourceQuestion(node: UnknownRecord, path: string, context: RenderContext): ReactElement {
+  const attrs = recordValue(node.attrs)
+  const image = recordValue(attrs.image)
+  const src = attrs.image ? sanitizeResourceQuestionImageUrl(replaceImageBaseUrl(image.src, context.imageBaseUrl)) : null
+  if (attrs.image && !src) report(context, {
+    code: 'UNSAFE_URL', path: childPath(path, 'attrs', 'image', 'src'), nodeType: 'resourceQuestion',
+    message: 'The question image URL is malformed or uses a disallowed protocol.',
+  })
+  const options = context.navigation.selections.get(attrs.id as string)
+  const footer = context.resourceQuestionFooterText
+  return <div key={path} className="acp-resource-question" data-node-type="resourceQuestion"
+    data-question-id={attrs.id as string} role="group" aria-label={String(attrs.title || '暂无问题内容')}>
+    {src && <img className="acp-resource-question__image" src={src}
+      alt={typeof image.alt === 'string' ? image.alt : ''}
+      title={typeof image.title === 'string' ? image.title : undefined}
+      width={typeof image.width === 'number' ? image.width : undefined}
+      height={typeof image.height === 'number' ? image.height : undefined} />}
+    {attrs.resourceId === '' ? <p className="acp-resource-question__placeholder">暂无问题内容</p> : <>
+      <div className="acp-resource-question__title">{String(attrs.title)}</div>
+      {!!attrs.description && <p className="acp-resource-question__description">{String(attrs.description)}</p>}
+      <div className="acp-resource-question__options">
+        {arrayValue(attrs.options).filter(isRecord).map((option) => <button key={String(option.id)}
+          type="button" className="acp-resource-question__option" data-option-id={option.id as string}
+          onClick={() => { const event = options?.get(option.id as string); if (event) context.navigation.select(event) }}>
+          {String(option.label)}
+        </button>)}
+      </div>
+    </>}
+    {typeof footer === 'string' && !!footer.trim() && <p className="acp-resource-question__footer">{footer}</p>}
+  </div>
+}
+
+function blockCollector(context: RenderContext) {
+  const rendered: ReactNode[] = []
+  let row: ReactNode[] = []
+  let rowKey = ''
+  const flush = () => {
+    if (row.length) rendered.push(createElement('div', { key: rowKey, className: 'acp-image-row' }, row))
+    row = []
+  }
+  const append = (node: unknown, path: string) => {
+    const child = renderBlock(node, path, context)
+    const isColumn = isRecord(node) && node.type === 'image' && recordValue(node.attrs).imageLayout === 'two-column'
+    if (isColumn) {
+      if (child == null) return
+      if (!row.length) rowKey = `${path}/row`
+      row.push(child)
+      if (row.length === 2) flush()
+    } else {
+      flush()
+      if (child != null) rendered.push(child)
+    }
+  }
+  return { rendered, append, flush }
+}
+
 function renderBlockContent(value: unknown, path: string, context: RenderContext): ReactNode[] {
-  return arrayValue(value)
-    .map((child, index) => renderBlock(child, childPath(path, index), context))
-    .filter((child): child is Exclude<ReactNode, null> => child !== null)
+  const blocks = blockCollector(context)
+  arrayValue(value).forEach((child, index) => blocks.append(child, childPath(path, index)))
+  blocks.flush()
+  return blocks.rendered
 }
 
 function renderCustomSlot(slot: CustomSlot): ReactNode {
@@ -568,12 +651,26 @@ function renderDocumentContent(value: unknown, context: RenderContext): ReactNod
     slotsByLocation.set(slot.location, slots)
   })
 
-  return content.flatMap((child, index) => {
+  const blocks = blockCollector(context)
+  const allowed = new Set(context.navigation.options.revealedKeys)
+  for (let index = 0; index < content.length; index++) {
+    const child = content[index]
     const path = childPath('/content', index)
-    const renderedBlock = renderBlock(child, path, context)
-    const renderedSlots = (slotsByLocation.get(index + 1) ?? []).map(renderCustomSlot)
-    return renderedBlock === null ? renderedSlots : [...renderedSlots, renderedBlock]
-  })
+    for (const slot of slotsByLocation.get(index + 1) ?? []) {
+      if (Children.toArray(slot.content).length) {
+        blocks.flush()
+        blocks.rendered.push(renderCustomSlot(slot))
+      }
+    }
+    if (isRecord(child) && child.type === 'resourceQuestion') {
+      blocks.flush()
+      blocks.rendered.push(renderResourceQuestion(child, path, context))
+      const attrs = recordValue(child.attrs)
+      if (attrs.hideFollowing === true && !allowed.has(attrs.revealKey as string)) break
+    } else blocks.append(child, path)
+  }
+  blocks.flush()
+  return blocks.rendered
 }
 
 export function renderDocumentV1(

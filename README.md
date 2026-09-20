@@ -2,7 +2,7 @@
 
 面向 React 的 Article Content Protocol 渲染组件。组件接收协议定义的 ProseMirror JSON，通过 React Element 安全渲染，不使用 `dangerouslySetInnerHTML`。
 
-该项目与 Vue 3 版本保持相同的协议类型、运行时校验、节点能力、URL 安全策略、`articleButton` resolver 和 `acp-` 样式体系，框架接口改为 React 函数组件与回调 Props。
+该项目已同步 Vue 2 的最新 v1 + Extensions 协议，支持资源问题、受控解锁、锚点导航、文字颜色、高亮、字号及双列图片。接口使用 React 函数组件与回调 Props，保留原有链接 resolver 和 `acp-` 样式体系。
 
 ## 特性
 
@@ -29,13 +29,13 @@
 ## 安装
 
 ```bash
-npm install article-content-renderer-react react react-dom
+npm install article-content-renderer-next react react-dom
 ```
 
 引入组件样式：
 
 ```ts
-import 'article-content-renderer-react/style.css'
+import 'article-content-renderer-next/style.css'
 ```
 
 ## 基本使用
@@ -48,8 +48,8 @@ import {
   type ArticleDocument,
   type RenderIssue,
   type ResolveArticleButtonLink,
-} from 'article-content-renderer-react'
-import 'article-content-renderer-react/style.css'
+} from 'article-content-renderer-next'
+import 'article-content-renderer-next/style.css'
 
 const article: ArticleDocument = {
   type: 'doc',
@@ -98,7 +98,7 @@ export function ArticlePage() {
 也可以使用默认导出：
 
 ```tsx
-import ArticleContentRenderer from 'article-content-renderer-react'
+import ArticleContentRenderer from 'article-content-renderer-next'
 ```
 
 ## 自定义插槽
@@ -228,7 +228,7 @@ const article: ArticleDocument = {
 由使用者读取 `id + title` 并返回完整地址：
 
 ```tsx
-import type { ResolveCustomLink } from 'article-content-renderer-react'
+import type { ResolveCustomLink } from 'article-content-renderer-next'
 
 const resolveCustomLink: ResolveCustomLink = (attrs, mark) => {
   // attrs 和 mark 都是只读、冻结的快照。
@@ -434,6 +434,38 @@ function ArticlePage() {
 
 即使使用客户端路由，也建议 resolver 返回真实可访问的 `href`，这样右键复制链接、在新标签页打开和无 JavaScript 场景仍保留基本语义。
 
+## 资源问题、解锁与选项回调
+
+完整接入、异步业务与取消示例见 [React 资源问题接入](./docs/resource-question-react.md)，完整文章数据见 [resource-question.json](./examples/resource-question.json)。
+
+```tsx
+<ArticleContentRenderer
+  document={article}
+  revealedKeys={revealedKeys}
+  onOptionSelect={event => {
+    console.log(event.option) // { id, label, targetAnchorId? }
+    // 宿主允许后再解锁；组件不会自动更新列表。
+    setRevealedKeys(keys => [...new Set([...keys, event.revealKey])])
+  }}
+  resourceQuestionFooterText="请选择一个选项，继续阅读后续内容。"
+/>
+```
+
+`revealedKeys` 默认 `[]`，逐个显示到首个未解锁的问题。文章 JSON 已包含全文，点击不会请求新的 JSON；新显示的图片可能正常加载资源。`onOptionSelect` 每次点击均触发，包含 `questionId`、`resourceId`、`optionId`、只读的完整 `option`、`revealKey` 和可选 `targetAnchorId`。
+
+默认点击后在目标可见并完成 DOM 提交后定位。传入 `onAnchorNavigate` 后，由使用者显式调用 `request.scrollToAnchor()` 决定滚动时机：
+
+```tsx
+onAnchorNavigate={request => {
+  // 保存请求，待业务处理、弹窗关闭或手动操作后再调用：
+  setPendingNavigation(request)
+}}
+```
+
+回调返回或 Promise 完成不会自动滚动。新点击、切换文章、重新隐藏、取消或卸载后旧请求失效。使用 `request.cancel()` 或 `onRendererReady` 提供的 `runtime.cancelPendingNavigation()` 取消；宿主异步解锁仍需自行过滤过期业务结果。切换文章可给宿主阅读组件设置 React `key` 来重置其解锁状态。
+
+资源问题使用 `div`，依次展示可选 `attrs.image`、标题、`attrs.description`、选项和底部文本。问题图片支持 `{ src, alt?, title?, width?, height? }`，适应容器宽度并保持比例；无图片时省略该字段。`resourceQuestionFooterText` 为可动态更新的纯文本 Prop，对所有可见问题生效；不传或空白不显示。
+
 ## Props
 
 | Prop | 类型 | 默认值 | 说明 |
@@ -441,6 +473,14 @@ function ArticlePage() {
 | `document` | `unknown` | 必填 | Article Content Protocol 文档 |
 | `protocolVersion` | `number` | `1` | 协议适配器版本 |
 | `strict` | `boolean` | `false` | 校验失败时是否停止整篇正文渲染 |
+| `revealedKeys` | `readonly string[]` | `[]` | 宿主允许显示后文的问题标识 |
+| `articleKey` | `string \| number` | `undefined` | 文章版本/代次，变化时取消旧定位；宿主仍需清理解锁状态 |
+| `scrollContainer` | `HTMLElement \| (() => HTMLElement \| null)` | `undefined` | 滚动容器，省略时使用页面 |
+| `scrollOffset` | `number` | `0` | 顶部遮挡偏移，单位 px |
+| `resourceQuestionFooterText` | `string` | `""` | 在问题选项下方显示的纯文本 |
+| `onOptionSelect` | `(event: ResourceQuestionSelectEvent) => void` | `undefined` | 点击选项后返回上下文及完整 `event.option` |
+| `onAnchorNavigate` | `OnAnchorNavigate` | `undefined` | 自定义滚动时机；调用 `request.scrollToAnchor()` 后才定位 |
+| `onRendererReady` | `(runtime: ArticleRendererRuntime) => void` | `undefined` | 提供 `cancelPendingNavigation()` 运行时句柄 |
 | `customSlots` | `readonly CustomSlot[]` | `[]` | 在指定的顶层正文节点前插入一个或多个 React 内容 |
 | `imageBaseUrl` | `string` | `"https://www.doitme.link/"` | 替换文档图片中默认的 `https://www.doitme.link/` 地址前缀 |
 | `resolveArticleButtonLink` | `ResolveArticleButtonLink` | `undefined` | 为 text/button 类型生成完整安全链接；link 类型不调用 |
@@ -504,7 +544,7 @@ interface RenderIssue {
 可以在组件之外单独校验：
 
 ```ts
-import { validateArticleDocument } from 'article-content-renderer-react'
+import { validateArticleDocument } from 'article-content-renderer-next'
 
 const result = validateArticleDocument(article, { protocolVersion: 1 })
 if (!result.valid) console.table(result.issues)
@@ -569,7 +609,7 @@ React 版本使用 Fragment 输出协议根节点，不会额外生成 `.acp-doc
 
 ```tsx
 import { renderToString } from 'react-dom/server'
-import { ArticleContentRenderer } from 'article-content-renderer-react'
+import { ArticleContentRenderer } from 'article-content-renderer-next'
 
 const html = renderToString(
   <ArticleContentRenderer
@@ -589,6 +629,8 @@ npm run dev
 ```
 
 默认访问 `http://localhost:5173`。Demo 包含主要节点、可编辑 `articleButton` resolver、严格模式、`_blank`、点击结果、错误列表和 JSON 查看器。
+
+主 Demo 及 `/?demo=resource-question` 均支持传入 JSON、载入资源问题示例、查看选项属性、修改底部文本、立即/延迟/拒绝解锁、取消、重新隐藏及手动滚动。延迟行为使用本地定时器模拟，不请求新文章 JSON。
 
 动态 resolver 编辑器只用于本地 Demo；生产项目应在 React/TypeScript 源码中定义 resolver，不应执行来自不可信用户的 JavaScript 字符串。
 

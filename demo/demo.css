@@ -583,3 +583,13 @@ input[type="checkbox"] {
     padding: 24px 18px;
   }
 }
+/* Resource question and JSON import controls shared by both demo pages. */
+.resource-demo { max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+.resource-demo-controls { margin-block: 1rem; padding: 1rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; }
+.resource-demo-controls label { display: block; margin-block: 0.75rem; }
+.resource-demo-controls textarea { display: block; box-sizing: border-box; width: 100%; padding: 0.5rem; font: inherit; resize: vertical; }
+.resource-demo-controls button, .resource-demo-controls select { padding: 0.5rem; cursor: pointer; }
+.resource-demo-controls button:disabled { cursor: default; opacity: 0.5; }
+.resource-demo-controls pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.resource-demo-controls [role="alert"] { color: #b42318; white-space: pre-wrap; }
+.resource-demo-content { max-height: 65vh; overflow: auto; padding: 1rem; border: 1px solid #cbd5e1; }

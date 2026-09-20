@@ -1,4 +1,5 @@
-import { createElement, useEffect, useRef, type ReactElement } from 'react'
+import { createElement, useEffect, useLayoutEffect, useRef, type ReactElement } from 'react'
+import { NavigationSession, ResourceNavigation } from '../core/resource-question.js'
 import {
   CURRENT_PROTOCOL_VERSION,
   getProtocolAdapter,
@@ -10,10 +11,15 @@ import type {
   RenderIssue,
   ResolveArticleButtonLink,
   ResolveCustomLink,
+  ArticleRendererRuntime,
+  ResourceQuestionSelectEvent,
+  OnAnchorNavigate,
 } from '../types.js'
 import { DEFAULT_IMAGE_BASE_URL } from '../core/url.js'
 
 const EMPTY_CUSTOM_SLOTS: readonly CustomSlot[] = Object.freeze([])
+const EMPTY_REVEALED_KEYS: readonly string[] = Object.freeze([])
+const useCommitEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 export interface ArticleContentRendererProps {
   document: unknown
@@ -25,6 +31,14 @@ export interface ArticleContentRendererProps {
   resolveCustomLink?: ResolveCustomLink
   onArticleButtonClick?: (payload: ArticleButtonClickPayload) => void
   onRenderError?: (issue: RenderIssue) => void
+  revealedKeys?: readonly string[]
+  articleKey?: string | number
+  scrollContainer?: HTMLElement | (() => HTMLElement | null)
+  scrollOffset?: number
+  resourceQuestionFooterText?: string
+  onOptionSelect?: (event: ResourceQuestionSelectEvent) => void
+  onAnchorNavigate?: OnAnchorNavigate
+  onRendererReady?: (runtime: ArticleRendererRuntime) => void
 }
 
 function issueKey(issue: RenderIssue): string {
@@ -45,6 +59,14 @@ export function ArticleContentRenderer({
   resolveCustomLink,
   onArticleButtonClick,
   onRenderError,
+  revealedKeys = EMPTY_REVEALED_KEYS,
+  articleKey,
+  scrollContainer,
+  scrollOffset = 0,
+  resourceQuestionFooterText = '',
+  onOptionSelect,
+  onAnchorNavigate,
+  onRendererReady,
 }: ArticleContentRendererProps): ReactElement | null {
   const validation = validateArticleDocument(document, { protocolVersion })
   const adapter = getProtocolAdapter(protocolVersion)
@@ -74,11 +96,40 @@ export function ArticleContentRenderer({
     }
   }
 
-  const canRender = Boolean(adapter) && (!strict || validation.valid)
+  const navigationRef = useRef<ResourceNavigation | null>(null)
+  if (!navigationRef.current) navigationRef.current = new ResourceNavigation()
+  const navigation = navigationRef.current
+  const session = new NavigationSession({
+    document: validation.valid ? document : null,
+    articleKey, revealedKeys: [...revealedKeys], scrollContainer, scrollOffset, onAnchorNavigate,
+    emitSelect: (event) => onOptionSelect?.(event),
+    reportNavigationIssue: (issue) => onRenderError?.(issue),
+  })
+  // Commit registries in layout effects, never during a speculative/concurrent render.
+  useCommitEffect(() => {
+    navigation.activate()
+    return () => navigation.dispose()
+  }, [navigation])
+  useCommitEffect(() => {
+    navigation.update(session)
+    navigation.schedule()
+  })
+  useEffect(() => { onRendererReady?.(navigation.api) }, [navigation, onRendererReady])
+
+  const unsafeQuestion = validation.issues.some((issue) => issue.severity !== 'warning' &&
+    (issue.code === 'DUPLICATE_IDENTITY' || issue.nodeType === 'resourceQuestion' ||
+      /\/(anchorId|revealKey)(\/|$)/.test(issue.path)))
+  const hasQuestion = session.selections.size > 0 ||
+    (document && typeof document === 'object' && 'content' in document &&
+      Array.isArray(document.content) && document.content.some((node: unknown) =>
+        node && typeof node === 'object' && 'type' in node && node.type === 'resourceQuestion'))
+  const canRender = Boolean(adapter) && !unsafeQuestion && (!(strict || hasQuestion) || validation.valid)
   const rendered = canRender
     ? adapter?.render(document, {
         customSlots,
         imageBaseUrl,
+        resourceQuestionFooterText,
+        navigation: session,
         resolveArticleButtonLink,
         resolveCustomLink,
         emitArticleButtonClick: (payload) => onArticleButtonClick?.(payload),
@@ -91,7 +142,7 @@ export function ArticleContentRenderer({
 
   useEffect(() => {
     if (!onRenderError) return
-    validation.issues.forEach(onRenderError)
+    validation.issues.forEach((issue) => onRenderError(issue))
   }, [validationIssuesKey, onRenderError])
 
   useEffect(() => {
