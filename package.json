@@ -1,6 +1,6 @@
 {
   "name": "article-content-renderer-next",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "A safe React renderer for the Article Content Protocol ProseMirror JSON format.",
   "author": "NovaVoyager",
   "license": "MIT",
