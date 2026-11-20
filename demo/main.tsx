@@ -7,9 +7,10 @@ import './demo.css'
 
 const root = document.getElementById('app')
 if (!root) throw new Error('Demo root element was not found.')
+const demo = new URLSearchParams(window.location.search).get('demo')
 
 createRoot(root).render(
   <StrictMode>
-    {new URLSearchParams(window.location.search).get('demo') === 'resource-question' ? <ResourceQuestionDemo /> : <App />}
+    {demo === 'resource-question' ? <ResourceQuestionDemo /> : <App cardDemo={demo === 'app-game-card'} />}
   </StrictMode>,
 )

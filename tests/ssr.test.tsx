@@ -1,9 +1,23 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import ArticleContentRenderer from '../src'
+import ArticleContentRenderer, { type ArticleDocument } from '../src'
 import example from '../examples/resource-question.json'
 
 describe('server-side rendering', () => {
+  it('renders a nested game with legacy metadata, an override image and a host detail link', () => {
+    const article: ArticleDocument = {
+      type: 'doc', usedComponents: ['game'], content: [{ type: 'blockquote', content: [{
+        type: 'appGameCard', attrs: {
+          kind: 'game', item: { id: 0, name: 'Maze', banner: '/first.jpg' }, displayImage: '/override.jpg',
+        },
+      }] }],
+    }
+    const html = renderToString(<ArticleContentRenderer document={article} strict
+      resolveAppGameLink={(item, kind) => '/' + kind + '/' + item.id} />)
+    expect(html).toContain('href="/game/0"')
+    expect(html).toContain('src="/override.jpg"')
+    expect(html).not.toContain('/first.jpg')
+  })
   it('renders resource images, description and footer and respects reveal boundaries on the server', () => {
     const render = (revealedKeys: string[]) => renderToString(<ArticleContentRenderer document={example} revealedKeys={revealedKeys} resourceQuestionFooterText="SSR footer" />)
     const locked = render([])

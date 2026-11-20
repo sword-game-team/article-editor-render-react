@@ -15,6 +15,13 @@ export { ARTICLE_CONTENT_PROTOCOL_V1 } from './protocols/v1/metadata.js'
 
 export { getVisibleContent } from './core/resource-question.js'
 export type {
+  AppGameCardAttrs,
+  AppGameCardClick,
+  AppGameCardLabels,
+  AppGameCardNode,
+  AppGameData,
+  AppGameKind,
+  AppGameLinkResolver,
   ArticleButtonAttrs,
   ArticleButtonActionAttrs,
   ArticleButtonActionNode,
@@ -32,6 +39,7 @@ export type {
   BlockNode,
   BlockquoteNode,
   BoldMark,
+  BusinessComponentId,
   BulletListNode,
   CodeBlockNode,
   CodeBlockTextNode,

@@ -6,6 +6,9 @@ import {
   validateArticleDocument,
 } from '../protocols/registry.js'
 import type {
+  AppGameCardClick,
+  AppGameCardLabels,
+  AppGameLinkResolver,
   ArticleButtonClickPayload,
   CustomSlot,
   RenderIssue,
@@ -27,6 +30,9 @@ export interface ArticleContentRendererProps {
   strict?: boolean
   customSlots?: readonly CustomSlot[]
   imageBaseUrl?: string
+  appGameCardLabels?: Readonly<AppGameCardLabels>
+  resolveAppGameLink?: AppGameLinkResolver
+  onAppGameClick?: (payload: AppGameCardClick) => void
   resolveArticleButtonLink?: ResolveArticleButtonLink
   resolveCustomLink?: ResolveCustomLink
   onArticleButtonClick?: (payload: ArticleButtonClickPayload) => void
@@ -55,6 +61,9 @@ export function ArticleContentRenderer({
   strict = false,
   customSlots = EMPTY_CUSTOM_SLOTS,
   imageBaseUrl = DEFAULT_IMAGE_BASE_URL,
+  appGameCardLabels,
+  resolveAppGameLink,
+  onAppGameClick,
   resolveArticleButtonLink,
   resolveCustomLink,
   onArticleButtonClick,
@@ -75,6 +84,7 @@ export function ArticleContentRenderer({
   const runtimeIssueContext = useRef({
     document,
     protocolVersion,
+    resolveAppGameLink,
     resolveArticleButtonLink,
     resolveCustomLink,
     imageBaseUrl,
@@ -82,6 +92,7 @@ export function ArticleContentRenderer({
   if (
     runtimeIssueContext.current.document !== document ||
     runtimeIssueContext.current.protocolVersion !== protocolVersion ||
+    runtimeIssueContext.current.resolveAppGameLink !== resolveAppGameLink ||
     runtimeIssueContext.current.resolveArticleButtonLink !== resolveArticleButtonLink ||
     runtimeIssueContext.current.resolveCustomLink !== resolveCustomLink ||
     runtimeIssueContext.current.imageBaseUrl !== imageBaseUrl
@@ -90,6 +101,7 @@ export function ArticleContentRenderer({
     runtimeIssueContext.current = {
       document,
       protocolVersion,
+      resolveAppGameLink,
       resolveArticleButtonLink,
       resolveCustomLink,
       imageBaseUrl,
@@ -128,6 +140,9 @@ export function ArticleContentRenderer({
     ? adapter?.render(document, {
         customSlots,
         imageBaseUrl,
+        appGameCardLabels,
+        resolveAppGameLink,
+        onAppGameClick,
         resourceQuestionFooterText,
         navigation: session,
         resolveArticleButtonLink,

@@ -2,7 +2,7 @@
 
 面向 React 的 Article Content Protocol 渲染组件。组件接收协议定义的 ProseMirror JSON，通过 React Element 安全渲染，不使用 `dangerouslySetInnerHTML`。
 
-该项目已同步 Vue 2 的最新 v1 + Extensions 协议，支持资源问题、受控解锁、锚点导航、文字颜色、高亮、字号及双列图片。接口使用 React 函数组件与回调 Props，保留原有链接 resolver 和 `acp-` 样式体系。
+该项目支持 v1 + Extensions 协议中的应用与游戏卡片、资源问题、受控解锁、锚点导航、文字颜色、高亮、字号及双列图片。
 
 ## 特性
 
@@ -434,6 +434,23 @@ function ArticlePage() {
 
 即使使用客户端路由，也建议 resolver 返回真实可访问的 `href`，这样右键复制链接、在新标签页打开和无 JavaScript 场景仍保留基本语义。
 
+## 应用与游戏卡片
+
+`appGameCard` 使用文章中保存的 `attrs.item` 渲染。传入 `resolveAppGameLink(item, kind)` 可以在渲染时生成详情地址。应用和游戏可以使用不同路由。
+
+```tsx
+<ArticleContentRenderer
+  document={article}
+  resolveAppGameLink={(item, kind) =>
+    `/${kind === 'app' ? 'apps' : 'games'}/${encodeURIComponent(String(item.id))}`
+  }
+/>
+```
+
+返回 `null`、`undefined` 或空字符串时，卡片隐藏详情链接。省略回调时也会隐藏链接。需要交给业务路由时，可在 `onAppGameClick={({ href, event }) => { event.preventDefault(); navigate(href) }}` 中使用宿主的 `navigate`。事件还包含只读快照 `item` 和类型 `kind`。
+
+每张卡片从 `attrs.labels.rating`、`attrs.labels.version`、`attrs.labels.developer` 读取标签，从 `attrs.item` 的同名字段读取对应的值。某个标签缺失时，依次使用宿主的 `appGameCardLabels` 和协议英文默认值。展示图优先取 `attrs.displayImage`，其次取 `item.banner` 按英文逗号分隔后的首个非空地址。空卡片显示“待选择应用”或“待选择游戏”。[示例 JSON](examples/app-game-card.json)
+
 ## 资源问题、解锁与选项回调
 
 完整接入、异步业务与取消示例见 [React 资源问题接入](./docs/resource-question-react.md)，完整文章数据见 [resource-question.json](./examples/resource-question.json)。
@@ -485,6 +502,9 @@ onAnchorNavigate={request => {
 | `imageBaseUrl` | `string` | `"https://www.doitme.link/"` | 替换文档图片中默认的 `https://www.doitme.link/` 地址前缀 |
 | `resolveArticleButtonLink` | `ResolveArticleButtonLink` | `undefined` | 为 text/button 类型生成完整安全链接；link 类型不调用 |
 | `resolveCustomLink` | `ResolveCustomLink` | `undefined` | 仅为 `type: "custom"` 的 link mark 生成完整安全链接 |
+| `resolveAppGameLink` | `AppGameLinkResolver` | `undefined` | 用条目快照和 `app` / `game` 类型生成卡片详情地址 |
+| `onAppGameClick` | `(payload: AppGameCardClick) => void` | `undefined` | 点击卡片详情链接时接管跳转或记录点击 |
+| `appGameCardLabels` | `AppGameCardLabels` | `undefined` | 评分、版本、开发者的宿主默认标签 |
 | `onArticleButtonClick` | `(payload) => void` | `undefined` | 点击任意类型的 `articleButton` 时调用 |
 | `onRenderError` | `(issue) => void` | `undefined` | 协议或运行时渲染问题回调 |
 
@@ -539,7 +559,7 @@ interface RenderIssue {
 - 同一张表格的每一行必须具有相同列数
 - 未知节点、mark、属性和越界值会被报告
 
-普通链接和 `articleButton` 允许 `http:`、`https:`、`mailto:`、`tel:`、相对路径和页面锚点。图片允许 `http:`、`https:`、`blob:` 和相对路径。`javascript:`、`data:` 等危险协议会被拦截。
+普通链接、`articleButton` 和卡片详情链接允许 `http:`、`https:`、`mailto:`、`tel:`、相对路径和页面锚点。图片允许 `http:`、`https:`、`blob:` 和相对路径。`javascript:`、`data:` 等危险协议会被拦截。
 
 可以在组件之外单独校验：
 
@@ -629,6 +649,8 @@ npm run dev
 ```
 
 默认访问 `http://localhost:5173`。Demo 包含主要节点、可编辑 `articleButton` resolver、严格模式、`_blank`、点击结果、错误列表和 JSON 查看器。
+
+打开 `/?demo=app-game-card`，在“自定义卡片跳转链接”里编辑 `resolveAppGameLink`，点击“应用回调”即可预览。点击绿色的 **View App** 或 **View Game** 可检查最终地址。也可以直接修改 [Demo 的默认跳转函数](demo/resolveAppGameLink.js)。
 
 主 Demo 及 `/?demo=resource-question` 均支持传入 JSON、载入资源问题示例、查看选项属性、修改底部文本、立即/延迟/拒绝解锁、取消、重新隐藏及手动滚动。延迟行为使用本地定时器模拟，不请求新文章 JSON。
 
