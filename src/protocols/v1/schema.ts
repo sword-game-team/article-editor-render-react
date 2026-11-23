@@ -3,7 +3,7 @@ import protocol from '../../../protocol/article-content-protocol-v1.json'
 import type { AppGameCardNode, RenderIssue } from '../../types.js'
 import { isRecord } from '../../core/resource-question.js'
 
-const ajv = new Ajv({ strict: false, strictNumbers: true, allErrors: true })
+const ajv = new Ajv({ strict: false, strictNumbers: true, allErrors: true, logger: false })
 const validateSchema = ajv.compile(protocol.documentSchema)
 export const validateAppGameCard = ajv.compile<AppGameCardNode>({
   $ref: protocol.documentSchema.definitions.appGameCard.$id,

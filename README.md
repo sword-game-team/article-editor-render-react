@@ -44,9 +44,7 @@ import 'article-content-renderer-next/style.css'
 import { useCallback } from 'react'
 import {
   ArticleContentRenderer,
-  type ArticleButtonClickPayload,
   type ArticleDocument,
-  type RenderIssue,
   type ResolveArticleButtonLink,
 } from 'article-content-renderer-next'
 import 'article-content-renderer-next/style.css'
@@ -76,20 +74,10 @@ export function ArticlePage() {
     return `/detail/${encodeURIComponent(attrs.id)}`
   }, [])
 
-  const handleArticleButtonClick = useCallback((payload: ArticleButtonClickPayload) => {
-    console.log(payload.attrs, payload.href)
-  }, [])
-
-  const handleRenderError = useCallback((issue: RenderIssue) => {
-    console.warn(issue.code, issue.path, issue.message)
-  }, [])
-
   return (
     <ArticleContentRenderer
       document={article}
       resolveArticleButtonLink={resolveArticleButtonLink}
-      onArticleButtonClick={handleArticleButtonClick}
-      onRenderError={handleRenderError}
     />
   )
 }
@@ -460,7 +448,6 @@ function ArticlePage() {
   document={article}
   revealedKeys={revealedKeys}
   onOptionSelect={event => {
-    console.log(event.option) // { id, label, targetAnchorId? }
     // 宿主允许后再解锁；组件不会自动更新列表。
     setRevealedKeys(keys => [...new Set([...keys, event.revealKey])])
   }}
@@ -566,8 +553,7 @@ interface RenderIssue {
 ```ts
 import { validateArticleDocument } from 'article-content-renderer-next'
 
-const result = validateArticleDocument(article, { protocolVersion: 1 })
-if (!result.valid) console.table(result.issues)
+const { valid, issues } = validateArticleDocument(article, { protocolVersion: 1 })
 ```
 
 ## DOM 结构
