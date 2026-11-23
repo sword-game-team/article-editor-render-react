@@ -1,5 +1,6 @@
 import type { RenderIssue, ValidationResult } from '../../types.js'
-import { validateAppGameCard, validateDocumentSchema } from './schema.js'
+import protocol from '../../../protocol/article-content-protocol-v1.json'
+import { getAppGameCardIssues } from './app-game-card-validation.js'
 import { sanitizeResourceQuestionImageUrl } from '../../core/resource-question-image.js'
 
 type UnknownRecord = Record<string, unknown>
@@ -21,6 +22,7 @@ const BLOCK_TYPES = new Set([
 const TEXT_ALIGNMENTS = new Set(['left', 'center', 'right', 'justify'])
 const IMAGE_ALIGNMENTS = new Set(['left', 'center', 'right'])
 const SIMPLE_MARKS = new Set(['bold', 'italic', 'strike', 'underline', 'code'])
+const COMPONENT_IDS = new Set(protocol.documentSchema.properties.used_components.items.enum)
 
 function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -48,6 +50,9 @@ class ProtocolV1Validator {
     }
 
     this.checkProperties(document, '', ['type', 'content', 'used_components', 'usedComponents'], ['type', 'content'])
+    for (const key of ['used_components', 'usedComponents']) {
+      if (document[key] !== undefined) this.validateComponentIds(document[key], childPath('', key))
+    }
 
     if (document.type !== 'doc') {
       this.add('INVALID_ROOT', '/type', 'The root node type must be "doc".')
@@ -119,7 +124,26 @@ class ProtocolV1Validator {
       this.add('INVALID_TYPE', path, 'Expected an array.', nodeType)
       return null
     }
+    // A sparse JavaScript array can reach the renderer before JSON serialization.
+    for (let index = 0; index < value.length; index++) {
+      if (!(index in value)) {
+        this.add('INVALID_TYPE', childPath(path, index), 'Array entries must be present.', nodeType)
+      }
+    }
     return value
+  }
+
+  private validateComponentIds(value: unknown, path: string): void {
+    const ids = this.requireArray(value, path)
+    if (!ids) return
+    for (const [index, id] of ids.entries()) {
+      if (typeof id !== 'string' || !COMPONENT_IDS.has(id)) {
+        this.add('INVALID_VALUE', childPath(path, index), 'Expected a business component ID from the protocol.')
+      }
+    }
+    if (new Set(ids).size !== ids.length) {
+      this.add('INVALID_VALUE', path, 'Component IDs must be unique.')
+    }
   }
 
   private optionalArray(value: unknown, path: string, nodeType?: string): unknown[] | null {
@@ -265,19 +289,7 @@ class ProtocolV1Validator {
         this.validateArticleButton(value, path)
         break
       case 'appGameCard':
-        if (!validateAppGameCard(value)) {
-          for (const error of validateAppGameCard.errors ?? []) {
-            const location = path + error.instancePath
-            const message = error.message ?? error.keyword
-            if (error.keyword === 'required') {
-              this.add('MISSING_PROPERTY', childPath(location, error.params.missingProperty), message, type)
-            } else if (error.keyword === 'additionalProperties') {
-              this.add('UNKNOWN_PROPERTY', childPath(location, error.params.additionalProperty), message, type)
-            } else {
-              this.add(error.keyword === 'type' ? 'INVALID_TYPE' : 'INVALID_VALUE', location, message, type)
-            }
-          }
-        }
+        this.issues.push(...getAppGameCardIssues(value, path))
         break
       case 'table':
         this.validateTable(value, path)
@@ -445,7 +457,7 @@ class ProtocolV1Validator {
         }
       }
     }
-    if (attrs.target !== undefined && attrs.target !== '_blank' && attrs.target !== '_self') {
+    if ('target' in attrs && attrs.target !== '_blank' && attrs.target !== '_self') {
       this.add(
         'INVALID_VALUE',
         nestedPath(path, 'attrs', 'target'),
@@ -475,7 +487,7 @@ class ProtocolV1Validator {
     const attrs = this.optionalRecord(node.attrs, childPath(path, 'attrs'), type)
     if (attrs) {
       this.checkProperties(attrs, childPath(path, 'attrs'), ['start'], [], type)
-      if (attrs.start !== undefined) {
+      if ('start' in attrs) {
         this.requireInteger(attrs.start, nestedPath(path, 'attrs', 'start'), type, 1)
       }
     }
@@ -735,12 +747,6 @@ class ProtocolV1Validator {
 }
 
 export function validateDocumentV1(document: unknown): ValidationResult {
-  const schemaIssues = validateDocumentSchema(document)
-  const result = new ProtocolV1Validator().validate(document)
-  // Keep existing, precise diagnostics; schema validation covers any structural gap.
-  if (schemaIssues.length && result.valid) {
-    return { valid: false, issues: [...schemaIssues, ...result.issues] }
-  }
-  return result
+  return new ProtocolV1Validator().validate(document)
 }
 

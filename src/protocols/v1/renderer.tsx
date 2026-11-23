@@ -22,7 +22,7 @@ import { replaceImageBaseUrl, sanitizeUrl, secureRel } from '../../core/url.js'
 import { sanitizeResourceQuestionImageUrl } from '../../core/resource-question-image.js'
 import type { RenderContext } from '../types.js'
 import { renderAppGameCard } from './app-game-card.js'
-import { validateAppGameCard } from './schema.js'
+import { validateAppGameCard } from './app-game-card-validation.js'
 
 type UnknownRecord = Record<string, unknown>
 

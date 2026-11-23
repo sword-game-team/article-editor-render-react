@@ -2,7 +2,6 @@
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import ArticleContentRenderer, { validateArticleDocument, type ArticleDocument, type ImageNode } from '../src'
-import { validateDocumentSchema } from '../src/protocols/v1/schema'
 import { freezeDeep, paragraph, question } from './resource-fixtures'
 import example from '../examples/resource-question.json'
 
@@ -52,7 +51,6 @@ describe('v1 extensions', () => {
   it.each(['/question.png', '//cdn.example.com/q.png', 'https://example.com/q.png', 'data:image/png;base64,aGVsbG8='])('accepts protocol question image URL %s', src => {
     const q = question('one'); q.attrs.image = { src }
     const document = { type: 'doc', content: [q] }
-    expect(validateDocumentSchema(document)).toEqual([])
     expect(validateArticleDocument(document).valid).toBe(true)
     expect(render(<ArticleContentRenderer document={document} strict />).container.querySelector('img')!.getAttribute('src')).toBe(src)
   })
@@ -68,7 +66,6 @@ describe('v1 extensions', () => {
     expect(render(<ArticleContentRenderer document={document} imageBaseUrl="https://cdn.example.com/" />).container.querySelector('img')!.getAttribute('src')).toBe('https://cdn.example.com/question.png')
     for (const invalid of [null, {}, { src: '/q.png', width: 0 }, { src: '/q.png', alt: null }, { src: '/q.png', onerror: 'alert(1)' }]) {
       const bad = { ...document, content: [{ ...q, attrs: { ...q.attrs, image: invalid } }] }
-      expect(validateDocumentSchema(bad).length).toBeGreaterThan(0)
       expect(validateArticleDocument(bad).valid).toBe(false)
     }
   })

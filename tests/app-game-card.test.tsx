@@ -84,10 +84,23 @@ describe('appGameCard', () => {
   })
 
   it('validates component metadata when present and accepts older documents', () => {
-    for (const ids of [['game', 'game'], ['unknown'], 'app']) {
-      expect(validateArticleDocument({ ...article, used_components: ids }).valid).toBe(false)
+    for (const key of ['used_components', 'usedComponents']) {
+      for (const ids of [['game', 'game'], ['unknown'], 'app']) {
+        expect(validateArticleDocument({ ...article, [key]: ids }).valid).toBe(false)
+      }
     }
+    expect(validateArticleDocument({ ...article, usedComponents: ['app'] }).valid).toBe(true)
     expect(validateArticleDocument({ type: 'doc', content: [card] }).valid).toBe(true)
+  })
+
+  it.each([NaN, Infinity, -Infinity])('rejects a nonfinite numeric rating (%s)', rating => {
+    const result = validateArticleDocument({ type: 'doc', content: [{
+      ...card, attrs: { ...card.attrs, item: { ...item, rating } },
+    }] })
+    expect(result.valid).toBe(false)
+    expect(result.issues).toContainEqual(expect.objectContaining({
+      code: 'INVALID_TYPE', path: '/content/0/attrs/item/rating',
+    }))
   })
 
   it('demonstrates both detail routes, prefix changes, and navigation interception', () => {

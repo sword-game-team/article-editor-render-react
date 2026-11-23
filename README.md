@@ -627,6 +627,8 @@ const html = renderToString(
 
 `onRenderError` 基于 React effect，在 SSR 阶段不会执行；需要在服务端提前检查内容时，请直接调用 `validateArticleDocument()`。
 
+在 Cloudflare Workers 中可以从包入口直接导入 `ArticleContentRenderer` 和 `validateArticleDocument`。文章和卡片都使用内置的 TypeScript 校验逻辑，可在禁用动态代码生成的 SSR 环境中使用。
+
 ## 本地 Demo
 
 ```bash

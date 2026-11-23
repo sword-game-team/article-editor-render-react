@@ -33,6 +33,39 @@ describe('validateArticleDocument', () => {
     expect(result).toEqual({ valid: true, issues: [] })
   })
 
+  it('rejects explicitly undefined list starts and link targets', () => {
+    const result = validateArticleDocument({
+      type: 'doc',
+      content: [
+        {
+          type: 'orderedList', attrs: { start: undefined },
+          content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }],
+        },
+        {
+          type: 'paragraph', content: [{
+            type: 'text', text: 'details', marks: [{ type: 'link', attrs: { href: '/details', target: undefined } }],
+          }],
+        },
+      ],
+    })
+
+    expect(result.valid).toBe(false)
+    expect(result.issues.map(issue => issue.path)).toEqual(expect.arrayContaining([
+      '/content/0/attrs/start', '/content/1/content/0/marks/0/attrs/target',
+    ]))
+  })
+
+  it('rejects missing entries in JavaScript arrays', () => {
+    const content = new Array(2)
+    content[1] = { type: 'paragraph', content: [{ type: 'text', text: 'example', marks: new Array(1) }] }
+    const result = validateArticleDocument({ type: 'doc', content })
+
+    expect(result.valid).toBe(false)
+    expect(result.issues.map(issue => issue.path)).toEqual(expect.arrayContaining([
+      '/content/0', '/content/1/content/0/marks/0',
+    ]))
+  })
+
   it('accepts href and custom link mark variants', () => {
     const result = validateArticleDocument({
       type: 'doc',
