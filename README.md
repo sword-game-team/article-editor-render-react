@@ -422,6 +422,23 @@ function ArticlePage() {
 
 即使使用客户端路由，也建议 resolver 返回真实可访问的 `href`，这样右键复制链接、在新标签页打开和无 JavaScript 场景仍保留基本语义。
 
+## 生活指南
+
+把编辑器输出的文章传给 `ArticleContentRenderer` 即可。六种组件的节点类型都是 `lifeGuide`，`attrs.kind` 与 `used_components` 中的标识一致。每个节点包含 `title`、`intro`、`sources` 和该类型的 `data`。`labels` 可逐项覆盖界面文案，空白项使用协议中的英文默认值。
+
+| 组件 | `attrs.kind` | 阅读时可以做什么 |
+| --- | --- | --- |
+| 引导自查 | `try_it_yourself` | 选择观察结果、确认条件，查看下一步和停止条件，也可以重选。 |
+| 标注图解 | `visual_guide` | 点击图片热点，或用键盘从列表选择对应说明。 |
+| 方法对照 | `method_comparison` | 按维度比较各方法，同时查看适用建议。 |
+| 编辑部实测 | `our_tests` | 阅读已核实的结果和局限，分别展开测试方法及原始记录与照片。 |
+| 交互核对清单 | `interactive_checklist` | 逐项勾选、查看进度或重置，随时可见停止条件。 |
+| 实用技巧 | `practical_tips` | 查看行动、适用条件和限制，按需展开步骤与替代方案。 |
+
+选择和勾选只保存在当前阅读实例中。缺少有效证据、必要说明或编辑核实的实测草稿可以保存，读者端会隐藏该卡片。
+
+运行 `npm run dev` 后打开 `/?demo=life-guide`，可操作全部六种示例。[完整文章 JSON](examples/life-guide.json)
+
 ## 应用与游戏卡片
 
 `appGameCard` 使用文章中保存的 `attrs.item` 渲染。传入 `resolveAppGameLink(item, kind)` 可以在渲染时生成详情地址。应用和游戏可以使用不同路由。

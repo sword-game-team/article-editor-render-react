@@ -156,6 +156,8 @@ export default function App({ cardDemo = false }: { cardDemo?: boolean }) {
         <a href="/?demo=resource-question">打开资源问题与解锁 Demo</a>
         {' · '}
         {cardDemo ? <a href="/">返回文章 Demo</a> : <a href="/?demo=app-game-card">打开应用与游戏卡片 Demo</a>}
+        {' · '}
+        <a href="/?demo=life-guide">打开生活指南 Demo</a>
         <p>{cardDemo ? '编辑卡片跳转函数，点击“应用回调”后预览详情链接。' : '修改左侧控制项，直接观察协议内容、样式和使用者完整拼接的 articleButton 链接。'}</p>
       </header>
 

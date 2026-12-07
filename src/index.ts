@@ -15,6 +15,9 @@ export { ARTICLE_CONTENT_PROTOCOL_V1 } from './protocols/v1/metadata.js'
 
 export { getVisibleContent } from './core/resource-question.js'
 export type {
+  LifeGuideAttrs, LifeGuideData, LifeGuideKind, LifeGuideLabels, LifeGuideNode, LifeGuideSource,
+} from './core/life-guide-types.js'
+export type {
   AppGameCardAttrs,
   AppGameCardClick,
   AppGameCardLabels,

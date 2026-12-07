@@ -7,6 +7,7 @@ import { renderToReadableStream } from 'react-dom/server.browser'
 
 const require = createRequire(import.meta.url)
 const article = JSON.parse(readFileSync(new URL('../examples/app-game-card.json', import.meta.url), 'utf8'))
+const lifeGuides = JSON.parse(readFileSync(new URL('../examples/life-guide.json', import.meta.url), 'utf8'))
 const entries = {
   ESM: () => import('article-content-renderer-next'),
   CommonJS: () => require('article-content-renderer-next'),
@@ -25,6 +26,11 @@ for (const [format, loadPackage] of Object.entries(entries)) {
     const html = await new Response(stream).text()
     assert.match(html, /href="\/app\/42"/)
     assert.match(html, /href="\/game\/grid-maze"/)
+
+    assert.deepEqual(validateArticleDocument(lifeGuides), { valid: true, issues: [] })
+    const guideStream = await renderToReadableStream(createElement(ArticleContentRenderer, { document: lifeGuides, strict: true }))
+    const guideHtml = await new Response(guideStream).text()
+    for (const node of lifeGuides.content) assert.ok(guideHtml.includes(node.attrs.title))
 
     const invalidMetadata = validateArticleDocument({ ...article, used_components: ['app', 'app'] })
     assert.ok(invalidMetadata.issues.some(issue => issue.path === '/used_components'))

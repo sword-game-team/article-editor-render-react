@@ -1,4 +1,5 @@
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react'
+import type { LifeGuideKind, LifeGuideNode } from './core/life-guide-types.js'
 
 export type ProtocolVersion = 1
 
@@ -316,9 +317,10 @@ export type BlockNode =
   | ImageNode
   | ArticleButtonNode
   | AppGameCardNode
+  | LifeGuideNode
   | TableNode
 
-export type BusinessComponentId = 'articleButton' | 'resourceQuestion' | AppGameKind
+export type BusinessComponentId = 'articleButton' | 'resourceQuestion' | AppGameKind | LifeGuideKind
 
 export interface ArticleDocument {
   type: 'doc'

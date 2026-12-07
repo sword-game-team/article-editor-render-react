@@ -1,9 +1,20 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { article as guideArticle, guide, checklist, report } from './life-guide-fixtures'
 import ArticleContentRenderer, { type ArticleDocument } from '../src'
 import example from '../examples/resource-question.json'
 
 describe('server-side rendering', () => {
+  it('renders guide controls and excludes unpublished reports on the server', () => {
+    const doc = guideArticle(
+      { type: 'blockquote', content: [guide('interactive_checklist', checklist)] },
+      guide('our_tests', { ...report, verified: false, result: 'Private draft text' }),
+    )
+    const html = renderToString(<ArticleContentRenderer document={doc} strict />)
+    expect(html).toContain('Check the label')
+    expect(html).toContain('Checked 0 / 1')
+    expect(html).not.toContain('Private draft text')
+  })
   it('renders a nested game with legacy metadata, an override image and a host detail link', () => {
     const article: ArticleDocument = {
       type: 'doc', usedComponents: ['game'], content: [{ type: 'blockquote', content: [{

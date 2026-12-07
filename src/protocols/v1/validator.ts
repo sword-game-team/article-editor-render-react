@@ -1,6 +1,7 @@
 import type { RenderIssue, ValidationResult } from '../../types.js'
 import protocol from '../../../protocol/article-content-protocol-v1.json'
 import { getAppGameCardIssues } from './app-game-card-validation.js'
+import { getLifeGuideIssues } from './life-guide-validation.js'
 import { sanitizeResourceQuestionImageUrl } from '../../core/resource-question-image.js'
 
 type UnknownRecord = Record<string, unknown>
@@ -16,6 +17,7 @@ const BLOCK_TYPES = new Set([
   'image',
   'articleButton',
   'appGameCard',
+  'lifeGuide',
   'table',
 ])
 
@@ -290,6 +292,9 @@ class ProtocolV1Validator {
         break
       case 'appGameCard':
         this.issues.push(...getAppGameCardIssues(value, path))
+        break
+      case 'lifeGuide':
+        this.issues.push(...getLifeGuideIssues(value, path))
         break
       case 'table':
         this.validateTable(value, path)

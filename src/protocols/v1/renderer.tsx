@@ -23,6 +23,8 @@ import { sanitizeResourceQuestionImageUrl } from '../../core/resource-question-i
 import type { RenderContext } from '../types.js'
 import { renderAppGameCard } from './app-game-card.js'
 import { validateAppGameCard } from './app-game-card-validation.js'
+import { LifeGuide } from './life-guide.js'
+import { validateLifeGuide } from './life-guide-validation.js'
 
 type UnknownRecord = Record<string, unknown>
 
@@ -37,6 +39,7 @@ const BLOCK_TYPES = new Set([
   'image',
   'articleButton',
   'appGameCard',
+  'lifeGuide',
   'table',
 ])
 
@@ -554,6 +557,9 @@ function renderBlock(value: unknown, path: string, context: RenderContext): Reac
       return renderArticleButton(value, path, context)
     case 'appGameCard':
       return validateAppGameCard(value) ? renderAppGameCard(value, path, context) : null
+    case 'lifeGuide':
+      return validateLifeGuide(value) ? <LifeGuide key={JSON.stringify([path, context.navigation.options.articleKey])}
+        attrs={value.attrs} imageBaseUrl={context.imageBaseUrl} document={context.navigation.options.document} /> : null
     case 'table': {
       const rows = arrayValue(value.content)
         .map((row, index) => renderTableRow(row, childPath(path, 'content', index), context))
