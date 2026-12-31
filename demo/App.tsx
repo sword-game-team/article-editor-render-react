@@ -23,10 +23,11 @@ import {
 } from '../src'
 
 const DEFAULT_RESOLVER_CODE = [
-  'const { id, title, text, style } = attrs',
+  'const { id, title, text, style, language } = attrs',
   '',
   '// href 完全由使用者拼接，组件不会自动追加参数',
-  'return `/detail/${id}`',
+  'const prefix = language ? `/${encodeURIComponent(language)}` : ""',
+  'return `${prefix}/detail/${encodeURIComponent(id)}`',
 ].join('\n')
 
 type ExecutableResolver = (
@@ -58,6 +59,11 @@ article.content.push({
     style: 'link',
     href: '/docs/article-content-protocol#article-button-link',
   },
+})
+
+article.content.push({
+  type: 'articleButton',
+  attrs: { id: 'view-more', style: 'button', text: '查看详情', language: 'zh-CN' },
 })
 
 article.content.push({
@@ -194,7 +200,7 @@ export default function App({ cardDemo = false }: { cardDemo?: boolean }) {
           {!cardDemo && <ResolverEditor
             title="articleButton resolver"
             label="articleButton resolver 代码"
-            parameters={['attrs.id', 'attrs.title', 'attrs.text', 'attrs.style', 'node']}
+            parameters={['attrs.id', 'attrs.title', 'attrs.text', 'attrs.style', 'attrs.language', 'node']}
             initialSource={DEFAULT_RESOLVER_CODE}
             help={<>输入函数体，为 text/button 返回完整地址，例如 <code>{'/detail/${attrs.id}'}</code>。</>}
             onApply={source => {
@@ -248,6 +254,12 @@ export default function App({ cardDemo = false }: { cardDemo?: boolean }) {
                   <dt>类型</dt>
                   <dd>{'kind' in lastClick ? lastClick.kind : lastClick.attrs.style}</dd>
                 </div>
+                {'attrs' in lastClick && lastClick.attrs.language !== undefined && (
+                  <div>
+                    <dt>按钮语言</dt>
+                    <dd>{lastClick.attrs.language}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>生成链接</dt>
                   <dd className="demo-break">{lastClick.href}</dd>

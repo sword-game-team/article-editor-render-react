@@ -662,7 +662,7 @@ class ProtocolV1Validator {
     this.checkProperties(
       attrs,
       childPath(path, 'attrs'),
-      ['id', 'title', 'text', 'style', 'href'],
+      ['id', 'title', 'text', 'style', 'href', 'language'],
       ['text', 'style'],
       type,
     )
@@ -681,6 +681,7 @@ class ProtocolV1Validator {
       this.optionalString(attrs.id, nestedPath(path, 'attrs', 'id'), type)
     }
     this.optionalString(attrs.title, nestedPath(path, 'attrs', 'title'), type)
+    this.optionalString(attrs.language, nestedPath(path, 'attrs', 'language'), type, { allowEmpty: true })
     this.requireString(attrs.text, nestedPath(path, 'attrs', 'text'), type)
     this.optionalString(attrs.href, nestedPath(path, 'attrs', 'href'), type)
     if (attrs.style !== 'text' && attrs.style !== 'button' && attrs.style !== 'link') {

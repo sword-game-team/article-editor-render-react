@@ -206,6 +206,21 @@ describe('validateArticleDocument', () => {
     expect(result).toEqual({ valid: true, issues: [] })
   })
 
+  it('accepts optional articleButton language strings and reports non-string values at the attribute', () => {
+    const button = { type: 'articleButton', attrs: { id: 'primary', text: 'Primary', style: 'button' } }
+    const withLanguage = (language: unknown) => ({ ...button, attrs: { ...button.attrs, language } })
+    expect(validateArticleDocument({
+      type: 'doc', content: [button, withLanguage(''), withLanguage('zh-Hant-TW')],
+    })).toEqual({ valid: true, issues: [] })
+    for (const language of [123, null]) {
+      const result = validateArticleDocument({ type: 'doc', content: [withLanguage(language)] })
+      expect(result.valid).toBe(false)
+      expect(result.issues).toContainEqual(expect.objectContaining({
+        code: 'INVALID_TYPE', path: '/content/0/attrs/language',
+      }))
+    }
+  })
+
   it('enforces the conditional articleButton id and href rules', () => {
     const result = validateArticleDocument({
       type: 'doc',

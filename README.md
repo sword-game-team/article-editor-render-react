@@ -260,12 +260,24 @@ const resolveCustomLink: ResolveCustomLink = (attrs) => ({
 - text/button：必须提供 `id`，通过 `resolveArticleButtonLink` 生成完整 `href`。
 - link：`id` 可省略，直接使用节点的 `href`，不会调用 `resolveArticleButtonLink`。
 
+三种样式都支持可选的 `attrs.language`，例如 `zh-CN`。渲染器将它写入 `<a>` 的 `lang` 属性。`onArticleButtonClick` 的事件参数可通过 `payload.attrs.language` 或 `payload.node.attrs.language` 读取原值。旧文章省略该字段时，读取结果为 `undefined`。
+
+例如，按按钮语言为 text/button 生成详情地址：
+
+```ts
+const resolveArticleButtonLink: ResolveArticleButtonLink = ({ id, language }) => {
+  const prefix = language ? `/${encodeURIComponent(language)}` : ''
+  return `${prefix}/detail/${encodeURIComponent(id)}`
+}
+```
+
 对应的 TypeScript 类型是可辨识联合：
 
 ```ts
 interface ArticleButtonActionAttrs {
   id: string
   title?: string
+  language?: string
   text: string
   style: 'text' | 'button'
   href?: never
@@ -274,6 +286,7 @@ interface ArticleButtonActionAttrs {
 interface ArticleButtonLinkAttrs {
   id?: string
   title?: string
+  language?: string
   text: string
   style: 'link'
   href?: string

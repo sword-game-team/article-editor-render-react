@@ -339,6 +339,12 @@
           "type": "string",
           "required": false,
           "description": "Optional link destination. This attribute may only be present when style is link."
+        },
+        {
+          "name": "language",
+          "type": "string",
+          "description": "Language of the article button text, for example en or zh-CN.",
+          "required": false
         }
       ],
       "constraints": [
@@ -365,7 +371,8 @@
           "id": "data-article-button-id",
           "title": "title",
           "style": "data-article-button-style",
-          "href": "href"
+          "href": "href",
+          "language": "lang"
         }
       }
     },
@@ -1158,6 +1165,10 @@
               "href": {
                 "type": "string",
                 "minLength": 1
+              },
+              "language": {
+                "type": "string",
+                "description": "Language of the article button text, for example en or zh-CN."
               }
             },
             "allOf": [
@@ -2640,6 +2651,10 @@
     },
     {
       "id": "paragraph-anchor",
+      "version": 1
+    },
+    {
+      "id": "article-button-language",
       "version": 1
     },
     {

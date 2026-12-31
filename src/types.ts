@@ -164,6 +164,7 @@ export interface ImageNode {
 
 interface ArticleButtonBaseAttrs {
   title?: string
+  language?: string
   text: string
 }
 

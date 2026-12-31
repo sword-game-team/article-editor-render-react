@@ -73,7 +73,7 @@ const completeDocument: ArticleDocument = {
     },
     {
       type: 'articleButton',
-      attrs: { id: 'primary', text: 'Primary', title: 'Open primary', style: 'button' },
+      attrs: { id: 'primary', text: 'Primary', title: 'Open primary', style: 'button', language: 'zh-Hant-TW' },
     },
     {
       type: 'articleButton',
@@ -368,12 +368,23 @@ describe('ArticleContentRenderer', () => {
     expect(links[1]?.getAttribute('href')).toBe('/actions/secondary')
     expect(Object.isFrozen(resolver.mock.calls[0]?.[0])).toBe(true)
     expect(Object.isFrozen(resolver.mock.calls[0]?.[1])).toBe(true)
+    expect(resolver.mock.calls[0]?.[0]).toHaveProperty('language', 'zh-Hant-TW')
+    expect(resolver.mock.calls[0]?.[1].attrs.language).toBe('zh-Hant-TW')
+    expect(resolver.mock.calls[1]?.[0]).not.toHaveProperty('language')
+    expect(links[0]?.getAttribute('lang')).toBe('zh-Hant-TW')
+    expect(links[1]?.hasAttribute('lang')).toBe(false)
 
     fireEvent.click(links[0] as HTMLAnchorElement)
     expect(listener).toHaveBeenCalledOnce()
     const payload = listener.mock.calls[0]?.[0]
+    expect(payload.attrs.language).toBe('zh-Hant-TW')
+    expect(payload.node.attrs.language).toBe('zh-Hant-TW')
     expect(payload.href).toBe('/actions/primary')
     expect(payload.event.defaultPrevented).toBe(true)
+
+    fireEvent.click(links[1] as HTMLAnchorElement)
+    expect(listener.mock.calls[1]?.[0].attrs).not.toHaveProperty('language')
+    expect(listener.mock.calls[1]?.[0].node.attrs).not.toHaveProperty('language')
   })
 
   it('uses the exact safe href returned by the consumer without appending parameters', () => {
@@ -421,6 +432,7 @@ describe('ArticleContentRenderer', () => {
                 text: 'Protocol link',
                 style: 'link',
                 href: '/docs/article-button-link#example',
+                language: '',
               },
             },
           ],
@@ -433,6 +445,7 @@ describe('ArticleContentRenderer', () => {
     const link = container.querySelector<HTMLAnchorElement>('.acp-article-button--link')
     expect(link?.tagName).toBe('A')
     expect(link?.getAttribute('href')).toBe('/docs/article-button-link#example')
+    expect(link?.getAttribute('lang')).toBe('')
     expect(link?.hasAttribute('data-article-button-id')).toBe(false)
     expect(resolver).not.toHaveBeenCalled()
 
@@ -442,6 +455,7 @@ describe('ArticleContentRenderer', () => {
       text: 'Protocol link',
       style: 'link',
       href: '/docs/article-button-link#example',
+      language: '',
     })
   })
 

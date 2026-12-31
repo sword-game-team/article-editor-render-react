@@ -320,18 +320,21 @@ function renderArticleButton(
     return null
   }
 
+  const commonAttrs = {
+    ...(typeof rawAttrs.title === 'string' ? { title: rawAttrs.title } : {}),
+    ...(typeof rawAttrs.language === 'string' ? { language: rawAttrs.language } : {}),
+    text: rawAttrs.text,
+  }
   const attrs: Readonly<ArticleButtonAttrs> = isLinkStyle
     ? Object.freeze({
         ...(typeof rawAttrs.id === 'string' ? { id: rawAttrs.id } : {}),
-        ...(typeof rawAttrs.title === 'string' ? { title: rawAttrs.title } : {}),
-        text: rawAttrs.text,
+        ...commonAttrs,
         style: 'link' as const,
         ...(typeof rawAttrs.href === 'string' ? { href: rawAttrs.href } : {}),
       })
     : Object.freeze({
         id: rawAttrs.id as string,
-        ...(typeof rawAttrs.title === 'string' ? { title: rawAttrs.title } : {}),
-        text: rawAttrs.text,
+        ...commonAttrs,
         style: rawAttrs.style as 'text' | 'button',
       })
   const typedNode = Object.freeze({ type: 'articleButton' as const, attrs }) as Readonly<ArticleButtonNode>
@@ -402,6 +405,7 @@ function renderArticleButton(
       target: resolved?.target,
       rel: resolved?.rel,
       title: attrs.title,
+      lang: attrs.language,
       'data-node-type': 'articleButton',
       'data-article-button-id': attrs.id,
       'data-article-button-style': attrs.style,
